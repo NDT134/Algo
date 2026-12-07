@@ -44,7 +44,6 @@ def poly_factor(p: int, f: Field.Polynomial):
         for i in range(len(random_arr)):
             random_arr[i] = Field.mod_p(p, random_arr[i])
         random_poly = Field.Polynomial(p, random_arr)
-        # print(random_poly)
         while random_arr[0].zero() or any(
             gcd(
                 random_poly,
@@ -57,7 +56,6 @@ def poly_factor(p: int, f: Field.Polynomial):
             for i in range(len(random_arr)):
                 random_arr[i] = Field.mod_p(p, random_arr[i])
             random_poly = Field.Polynomial(p, random_arr)
-            # print(random_poly)
         irr_poly = random_poly
         # we will build polynomial mod fn with coefficients in Fq = (F mod irr_poly)
 

@@ -21,8 +21,11 @@ class mod_p:
             return
         return mod_p(self.prime, (self.num * other.num) % self.prime)
 
+    def pw(self, n):
+        return mod_p(self.prime, pow(self.num, n, self.prime))
+
     def inv(self):
-        return mod_p(self.prime, pow(self.num, -1, self.prime))
+        return mod_p(self.prime, self.pw(-1))
 
     def __str__(self):
         return str(self.num)
@@ -101,13 +104,10 @@ class Polynomial:
             poly += g
         return poly
 
-        # return self % other
-
     def __truediv__(self, other: Self) -> Self:
         if self.get_deg() < other.get_deg():
             return self
         poly = self
-        # print(self, end="")
         inverse = other.coefficients[other.get_deg()].inv()
 
         res = [
@@ -165,8 +165,6 @@ class Polynomial_mod_f:
         poly %= f
         self.poly = poly
 
-    # print(len(f.coefficients), len(poly.coefficients))
-
     # check equality, assuming that f and p are the same
     def __eq__(self, other: Self) -> Self:
         return self.poly == other.poly
@@ -217,15 +215,6 @@ class Fq(Polynomial_mod_f):
 
     # multiplying the polynomials, assuming that f and p are the same
     def __mul__(self, other: Self) -> Self:
-        # poly_res is before mod
-        # print(
-        #    "Fq: ",
-        #    self,
-        #    "*",
-        #    other,
-        #    "=",
-        #    Fq(self.prime, self.f, self.poly * other.poly),
-        # )
         return Fq(self.prime, self.f, self.poly * other.poly)
 
     def pw(self, n: int) -> Self:

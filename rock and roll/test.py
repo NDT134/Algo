@@ -1,5 +1,6 @@
 import Field
 import poly_factor
+import miller_rabin
 
 
 def arr_to_poly(p, f):
@@ -96,12 +97,39 @@ def test_factor():
     test_poly_factor(p, f)
 
 
+def test_prime(p, b):
+    print(p, b)
+    assert miller_rabin.is_prime(p) == b
+
+
+def test_deter_prime(p, b):
+    print(p, b)
+    assert miller_rabin.is_prime(p) == b
+
+
+def test_primes():
+    test_prime(5, True)
+    test_prime(101, True)
+    test_prime(100, False)
+    test_prime(1001, False)
+    test_prime(41041, False)
+
+
+def test_deter_primes():
+    test_deter_prime(5, True)
+    test_deter_prime(101, True)
+    test_deter_prime(100, False)
+    test_deter_prime(1001, False)
+    test_deter_prime(41041, False)
+
+
 def run_test():
     # test_field(5, [2, 0, 1])
     # test_div()
     # test_gcd()
     # test_mod()
-    test_factor()
+    # test_factor()
+    test_primes()
 
 
 if __name__ == "__main__":
