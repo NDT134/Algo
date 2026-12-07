@@ -1,7 +1,13 @@
+from typing import Self
+
+
 class mod_p:
     def __init__(self, p, n):
         self.prime = p
         self.num = n % p
+
+    def __eq__(self, other):
+        return self.num == other.num
 
     def __add__(self, other):
         if self.prime != other.prime:
@@ -21,140 +27,229 @@ class mod_p:
     def __str__(self):
         return str(self.num)
 
+    def __repr__(self):
+        return str(self.num)
 
-class lists:
-    def __init__(self, lst):
-        self.lst = lst
-        self.len = len(lst)
+    def zero(self) -> bool:
+        return self.num == 0
 
-    def __add__(self, other):
-        new_lst = self.lst
-        for i in range(self.len):
-            new_lst[i] += other.lst[i]
-        return lists(new_lst)
-
-    def __mul__(self, const):
-        for i in range(self.len):
-            self.lst[i] *= const
-
-    def lst(self):
-        return self.lst
+    def create_num(self, n: int) -> Self:
+        return mod_p(self.prime, n)
 
 
-class Polynomial_mod_f:
+class Polynomial:
     # get the polynomial that is the modulo, as a list of coefficients mod prime
-    # poly[0] is the free coefficient, len(poly)=len(f)-1
-    def __init__(self, p, f, poly):
+    # coefficients[0] is the free coefficient, len(poly)=len(f)-1
+    # removing extra zeros, deg(0) = -1
+    def __init__(self, p: int, coefficients: list):
         self.prime = p
-        self.f = f
-        self.deg = len(f) - 1  # the max deg for poly
-        self.poly = poly
-        self.size = p**self.deg
-        self.monoms_mod_f = []
-        # make sure poly is mod p (assuming that if the first is good, then also everything)
-        if type(self.poly[0]) == mod_p:
-            return
-        for i in range(self.deg):
-            num = self.poly[i]
-            if type(num) != mod_p:
-                self.poly[i] = mod_p(self.prime, num)
+        self.coefficients = coefficients
+        self.get_deg()
 
-        # make sure f is mod p assuming that if the first is good, then also everything)
-        if self.monoms_mod_f != []:
-            return
-        for i in range(self.deg + 1):
-            num = self.f[i]
-            if type(num) != mod_p:
-                self.f[i] = mod_p(self.prime, num)
-        # make f be with starting coefficient 1
-        inverse = (self.f[self.deg]).inv()
-        for i in range(self.deg + 1):
-            self.f[i] *= inverse
+    def __eq__(self, other: Self) -> Self:
+        return self.coefficients == other.coefficients
 
-        # expressing the monoms mod f
-        n = self.deg
-        monoms_mod_f = [
-            [mod_p(p, int(i == j)) for i in range(n)] for j in range(2 * n + 1)
+    def __add__(self, other: Self) -> Self:
+        new_coefficients = []
+        for i in range(self.get_deg() + 1):
+            new_coefficients.append(self.coefficients[i])
+        for i in range(min(self.get_deg(), other.get_deg()) + 1):
+            new_coefficients[i] += other.coefficients[i]
+        for i in range(self.get_deg() + 1, other.get_deg() + 1):
+            new_coefficients.append(other.coefficients[i])
+        return Polynomial(self.prime, new_coefficients)
+
+    def __mul__(self, other: Self) -> Self:
+        if self.get_deg() == -1:
+            return self
+        res = [
+            self.coefficients[0].create_num(0)
+            for i in range(self.get_deg() + other.get_deg() + 1)
         ]
-        # we will substitute what x^d by lower degrees and then use what we already calculated
-        """
-        draft
-        # monoms_mod_f = Sigma(-f[k-(d-n)]*monoms_mod_f[k])
-        for d in range(n, 2 * n + 1):
-            for k in range(d - n, d):
-                # monoms_mod_f[d] += (mod_p(p,-1) * f[k-(d-n)])*monoms_mod_f[k]
-                for i in range(n):
-                    monoms_mod_f[d][i] += (
-                        mod_p(p, -1) * f[k - (d - n)] * monoms_mod_f[k][i]
-                    )
-        """
 
-        # x^d = x^(d-1)*x
-        # almost everything just moved, and the last one represented with
-        for d in range(n, 2 * n + 1):
-            for i in range(n - 1):
-                monoms_mod_f[d][i + 1] = monoms_mod_f[d - 1][i]
-            for i in range(n):
-                monoms_mod_f[d][i] += monoms_mod_f[d - 1][n - 1] * mod_p(p, -1) * f[i]
+        for i in range(self.get_deg() + 1):
+            for j in range(other.get_deg() + 1):
+                res[i + j] += self.coefficients[i] * other.coefficients[j]
+        poly_res = Polynomial(self.prime, res)
 
-        self.monoms_mod_f = monoms_mod_f
+        return poly_res
+
+    # return self % other
+    def __mod__(self, other: Self) -> Self:
+        if self.get_deg() < other.get_deg():
+            return self
+
+        inverse = other.coefficients[other.get_deg()].inv()
+
+        poly = self
+        # print(self, end="")
+        for k in range(poly.get_deg() - other.get_deg(), -1, -1):
+            # if poly.coefficients[k + other.get_deg()].num == 0:
+            if (
+                k + other.get_deg() > poly.get_deg()
+                or poly.coefficients[k + other.get_deg()].zero()
+            ):
+                continue
+            g = [poly.coefficients[0].create_num(0) for i in range(k + 1)]
+            g[k] = (
+                poly.coefficients[0].create_num(-1)
+                * (poly.coefficients[k + other.get_deg()])
+                * inverse
+            )
+            g = Polynomial(self.prime, g)
+            g *= other
+            poly += g
+        return poly
+
+        # return self % other
+
+    def __truediv__(self, other: Self) -> Self:
+        if self.get_deg() < other.get_deg():
+            return self
+        poly = self
+        # print(self, end="")
+        inverse = other.coefficients[other.get_deg()].inv()
+
+        res = [
+            poly.coefficients[0].create_num(0)
+            for i in range(self.get_deg() - other.get_deg() + 1)
+        ]
+        for k in range(poly.get_deg() - other.get_deg(), -1, -1):
+            # if poly.coefficients[k + other.get_deg()].num == 0:
+            if (
+                k + other.get_deg() > poly.get_deg()
+                or poly.coefficients[k + other.get_deg()].zero()
+            ):
+                continue
+            g = [poly.coefficients[0].create_num(0) for i in range(k + 1)]
+            res[k] = poly.coefficients[k + other.get_deg()] * inverse
+            g[k] = poly.coefficients[0].create_num(-1) * res[k]
+            g = Polynomial(self.prime, g)
+            g *= other
+            poly += g
+        return Polynomial(self.prime, res)
+
+    def __str__(self):
+        return self.__repr__()
+
+    def __repr__(self):
+        return ",".join([str(x) for x in self.coefficients])
+
+    # compute the deg and update the coefficient to be with the right size (delete extra zeros)
+    def get_deg(self) -> int:
+        # last non zero coefficient
+        last = -1
+        for i in range(len(self.coefficients)):
+            if not (self.coefficients[i].zero()):
+                last = i
+        self.coefficients = self.coefficients[: last + 1]
+        return last
+
+    def zero(self) -> bool:
+        return self.get_deg() == -1
+
+    def create_num(self, n: int) -> Self:
+        return Polynomial(self.prime, [mod_p(self.prime, n)])
+
+
+# keeps the modulo and the monomial with corresponding length, the deg keeps real length
+# assume f is fixed
+class Polynomial_mod_f:
+    # get the polynomial that is the modulo, as a Polynomial
+    def __init__(self, p: int, f: Polynomial, poly: Polynomial):
+        self.prime = p
+        self.poly = poly
+        self.f = f
+
+        self.f = f
+        poly %= f
+        self.poly = poly
+
+    # print(len(f.coefficients), len(poly.coefficients))
 
     # check equality, assuming that f and p are the same
-    def __eq__(self, other):
+    def __eq__(self, other: Self) -> Self:
         return self.poly == other.poly
 
     # summing the polynomials, assuming that f and p are the same
-    def __add__(self, other):
-        new_poly = self.poly
-        for i in range(self.deg):
-            new_poly[i] += other.poly[i]
-        return Polynomial_mod_f(self.prime, self.f, new_poly)
+    def __add__(self, other: Self) -> Self:
+        return Polynomial_mod_f(self.prime, self.f, self.poly + other.poly)
 
     # multiplying the polynomials, assuming that f and p are the same
-    def __mul__(self, other):
+    def __mul__(self, other: Self) -> Self:
         # poly_res is before mod
-        poly_res = [mod_p(self.prime, 0) for i in range(2 * self.deg + 1)]
-        for i in range(self.deg):
-            for j in range(self.deg):
-                poly_res[i + j] += self.poly[i] * other.poly[j]
+        poly_res = self.poly * other.poly
 
-        # using monoms_mod_f for calculation
-        # res_mod_f = Sigma(poly_res[d]*monoms_mod_f[d])
-        res_mod_f = [mod_p(self.prime, 0) for i in range(self.deg)]
-        for d in range(2 * self.deg + 1):
-            for i in range(self.deg):
-                res_mod_f[i] += poly_res[d] * self.monoms_mod_f[d][i]
+        a = Polynomial_mod_f(self.prime, self.f, poly_res)
+        return a
 
-        return Polynomial_mod_f(self.prime, self.f, res_mod_f)
+    def pw(self, n: int) -> Self:
+        if self.poly.get_deg() == -1:
+            return self
+        res = Polynomial_mod_f(
+            self.prime,
+            self.f,
+            Polynomial(self.prime, [self.poly.coefficients[0].create_num(1)]),
+        )
+        poly = self
+        while n > 0:
+            if n % 2 == 1:
+                res *= poly
+            poly *= poly
+            n //= 2
+        return res
+
+    def create_constant(self, a) -> Self:
+        return Polynomial_mod_f(self.prime, self.f, Polynomial(self.prime, [a]))
 
     def __str__(self):
-        s = ""
-        for i in range(self.deg):
-            # s += str(self.poly[self.deg - 1 - i]) + "*x^" + str(self.deg - 1 - i) + " "
-            # if i + 1 != self.deg:
-            #    s += "+ "
-            s += str(self.poly[self.deg - 1 - i]) + " "
-        return s
+        return self.poly.__str__()
 
 
-p = 5
-pw = 2
-q = 25
-f = [1, 1, 1]
-elements = []
-for x in range(q):
-    lst = [0 for i in range(pw)]
-    for i in range(pw):
-        lst[i] = x % p
-        x //= p
-    elements.append(Polynomial_mod_f(p, f, lst))
+class Fq(Polynomial_mod_f):
+    def __init__(self, p: int, f: Polynomial, poly: Polynomial):
+        super().__init__(p, f, poly)
+        self.n = f.get_deg()
+        self.q = p**self.n
 
-print("*", end=" " * (2*pw+1))
-for i in range(q):
-    print(elements[i], end=" ")
-print(" ")
-for i in range(q):
-    print(elements[i], end=": ")
-    for j in range(q):
-        print(elements[i] * elements[j], end=" ")
-    print()
+    def __add__(self, other: Self) -> Self:
+        return Fq(self.prime, self.f, self.poly + other.poly)
+
+    # multiplying the polynomials, assuming that f and p are the same
+    def __mul__(self, other: Self) -> Self:
+        # poly_res is before mod
+        # print(
+        #    "Fq: ",
+        #    self,
+        #    "*",
+        #    other,
+        #    "=",
+        #    Fq(self.prime, self.f, self.poly * other.poly),
+        # )
+        return Fq(self.prime, self.f, self.poly * other.poly)
+
+    def pw(self, n: int) -> Self:
+        res = Fq(
+            self.prime,
+            self.f,
+            Polynomial(self.prime, [self.poly.coefficients[0].create_num(1)]),
+        )
+        poly = self
+        while n > 0:
+            if n % 2 == 1:
+                res *= poly
+            poly *= poly
+            n //= 2
+        return res
+
+    def inv(self) -> Self:
+        return self.pw(self.q - 2)
+
+    def zero(self) -> bool:
+        return self.poly.zero()
+
+    def create_num(self, n: int) -> Self:
+        return Fq(self.prime, self.f, self.poly.create_num(n))
+
+    def __repr__(self):
+        return "Fq: " + ", ".join([str(x) for x in self.poly.coefficients])
