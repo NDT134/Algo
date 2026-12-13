@@ -89,7 +89,7 @@ def DLP(p, g, val):
     return res
 
 
-def sparse_poly_interpulation(p: int, f_val: list):
+def sparse_poly_interpolation(p: int, f_val: list):
     k = len(f_val) // 2
     matrix = [[f_val[i + j] for j in range(k)] for i in range(k + 1)]
     dep = find_linear_dependent(p, matrix)

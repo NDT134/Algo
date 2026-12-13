@@ -44,7 +44,7 @@ def test_sparse_polynomial(p, poly):
     poly_val = []
     for i in range(2 * k):
         poly_val.append(calculate(p, poly, two.pw(i)))
-    res = sparse_poly.sparse_poly_interpulation(p, poly_val)
+    res = sparse_poly.sparse_poly_interpolation(p, poly_val)
     assert res == poly
     print("V")
 
