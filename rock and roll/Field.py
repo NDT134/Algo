@@ -25,7 +25,7 @@ class mod_p:
         return mod_p(self.prime, pow(self.num, n, self.prime))
 
     def inv(self):
-        return mod_p(self.prime, self.pw(-1))
+        return self.pw(-1)
 
     def __str__(self):
         return str(self.num)

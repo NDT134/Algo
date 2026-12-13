@@ -12,6 +12,10 @@ def gcd(f: Field.Polynomial, g: Field.Polynomial) -> Field.Polynomial:
     return gcd(g % f, f)
 
 
+def random_mod_p(p: int):
+    return Field.mod_p(p, random.randint(0, p - 1))
+
+
 def poly_factor(p: int, f: Field.Polynomial):
     factor_dict = []
     d = f.get_deg()
@@ -52,9 +56,7 @@ def poly_factor(p: int, f: Field.Polynomial):
             > 0
             for i in range(1, n)
         ):
-            random_arr = [random.randint(0, p - 1) for _ in range(n)] + [1]
-            for i in range(len(random_arr)):
-                random_arr[i] = Field.mod_p(p, random_arr[i])
+            random_arr = [random_mod_p(p) for _ in range(n)] + [1]
             random_poly = Field.Polynomial(p, random_arr)
         irr_poly = random_poly
         # we will build polynomial mod fn with coefficients in Fq = (F mod irr_poly)
@@ -87,9 +89,7 @@ def poly_factor(p: int, f: Field.Polynomial):
                 )
 
                 # random arr of length n
-                random_arr = [random.randint(0, p - 1) for _ in range(n)]
-                for i in range(n):
-                    random_arr[i] = Field.mod_p(p, random_arr[i])
+                random_arr = [random_mod_p(p) for _ in range(n)]
                 # random element in Fq
                 random_element = Field.Fq(p, irr_poly, Field.Polynomial(p, random_arr))
                 # random constant polynomial in Fp[Fq]
