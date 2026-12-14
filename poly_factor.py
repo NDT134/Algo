@@ -5,10 +5,13 @@ import Field
 
 
 def gcd(f: Field.Polynomial, g: Field.Polynomial) -> Field.Polynomial:
+    a = g.get_deg()
+    b = f.get_deg()
     if g.get_deg() < f.get_deg():
         f, g = g, f
     if f.get_deg() == -1:
         return g
+    h = g % f
     return gcd(g % f, f)
 
 
@@ -20,19 +23,19 @@ def poly_factor(p: int, f: Field.Polynomial):
     factor_dict = []
     d = f.get_deg()
 
+    # create the polynomial x
+    x_poly = Field.Polynomial(p, [Field.mod_p(p, 0), Field.mod_p(p, 1)])
+    if f.coefficients[0].zero():
+        factor_dict.append(x_poly)
+        f.coefficients = f.coefficients[1:]
+    f.get_deg()
+
     q = 1
     for n in range(1, d + 1):
-        # create the polynomial x
-        x = Field.Polynomial(p, [Field.mod_p(p, 0), Field.mod_p(p, 1)])
-        if f.coefficients[0].zero():
-            factor_dict.append(x)
-            f.coefficients = f.coefficients[1:]
-        f.get_deg()
-        x = Field.Polynomial_mod_f(p, f, x)
-
+        x_poly_mod = Field.Polynomial_mod_f(p, f, x_poly)
         q = p**n
         fn = gcd(
-            f, x.pw(q - 1).poly + Field.Polynomial(p, [Field.mod_p(p, -1)])
+            f, x_poly_mod.pw(q - 1).poly + Field.Polynomial(p, [Field.mod_p(p, -1)])
         )  # only the factors from degree n
         if fn.get_deg() <= 0:
             continue
@@ -42,20 +45,21 @@ def poly_factor(p: int, f: Field.Polynomial):
         for i in range(fn.get_deg() + 1):
             fn.coefficients[i] *= inverse
 
-        random_arr = [random.randint(0, p - 1) for _ in range(n)] + [1]
-        for i in range(len(random_arr)):
-            random_arr[i] = Field.mod_p(p, random_arr[i])
+        random_arr = [random_mod_p(p) for _ in range(n)] + [Field.mod_p(p, 1)]
         random_poly = Field.Polynomial(p, random_arr)
+        x_poly_mod = Field.Polynomial_mod_f(p, random_poly, x_poly)
         while random_arr[0].zero() or any(
             gcd(
                 random_poly,
-                x.pw(p**i - 1).poly + Field.Polynomial(p, [Field.mod_p(p, -1)]),
+                x_poly_mod.pw(p**i - 1).poly
+                + Field.Polynomial(p, [Field.mod_p(p, -1)]),
             ).get_deg()
             > 0
             for i in range(1, n)
         ):
-            random_arr = [random_mod_p(p) for _ in range(n)] + [1]
+            random_arr = [random_mod_p(p) for _ in range(n)] + [Field.mod_p(p, 1)]
             random_poly = Field.Polynomial(p, random_arr)
+            x_poly_mod = Field.Polynomial_mod_f(p, random_poly, x_poly)
         irr_poly = random_poly
         # we will build polynomial mod fn with coefficients in Fq = (F mod irr_poly)
 
